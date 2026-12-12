@@ -1,5 +1,10 @@
 import argparse
+import csv
+import sys
 from pathlib import Path
+
+from .repositories import BudgetRepository, CategoryRepository, TransactionRepository
+from .services import BudgetService
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -82,58 +87,81 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def handle_add(args: argparse.Namespace) -> None:
+def handle_add(service: BudgetService, args: argparse.Namespace) -> None:
     print("handle_add 호출")
 
 
-def handle_list(args: argparse.Namespace) -> None:
+def handle_list(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_list 호출 (limit={args.limit})")
 
 
-def handle_update(args: argparse.Namespace) -> None:
+def handle_update(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_update 호출 (id={args.id})")
 
 
-def handle_delete(args: argparse.Namespace) -> None:
+def handle_delete(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_delete 호출 (id={args.id})")
 
 
-def handle_search(args: argparse.Namespace) -> None:
+def handle_search(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_search 호출 (category={args.category})")
 
 
-def handle_summary(args: argparse.Namespace) -> None:
+def handle_summary(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_summary 호출 (month={args.month}, top={args.top})")
 
 
-def handle_budget_set(args: argparse.Namespace) -> None:
+def handle_budget_set(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_budget_set 호출 (month={args.month}, amount={args.amount})")
 
 
-def handle_category_add(args: argparse.Namespace) -> None:
-    print("handle_category_add 호출")
+def handle_category_add(service: BudgetService, args: argparse.Namespace) -> None:
+    name = input("카테고리명: ").strip()
+    service.add_category(name)
+    print(f"[추가 완료] {name}")
 
 
-def handle_category_list(args: argparse.Namespace) -> None:
-    print("handle_category_list 호출")
+def handle_category_list(service: BudgetService, args: argparse.Namespace) -> None:
+    for name in service.list_categories():
+        print(f"- {name}")
 
 
-def handle_category_remove(args: argparse.Namespace) -> None:
-    print("handle_category_remove 호출")
+def handle_category_remove(service: BudgetService, args: argparse.Namespace) -> None:
+    name = input("삭제할 카테고리명: ").strip()
+    service.remove_category(name)
+    print(f"[삭제 완료] {name}")
 
 
-def handle_import(args: argparse.Namespace) -> None:
+def handle_import(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_import 호출 (file_path={args.file_path})")
 
 
-def handle_export(args: argparse.Namespace) -> None:
+def handle_export(service: BudgetService, args: argparse.Namespace) -> None:
     print(f"handle_export 호출 (file_path={args.file_path})")
+
+
+def create_service(data_dir: Path) -> BudgetService:
+    transaction_repo = TransactionRepository(data_dir)
+    category_repo = CategoryRepository(data_dir)
+    budget_repo = BudgetRepository(data_dir)
+
+    transaction_repo.initialize()
+    category_repo.initialize()
+    budget_repo.initialize()
+
+    return BudgetService(transaction_repo, category_repo, budget_repo)
 
 
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
 
-    args.handler(args)
+    try:
+        service = create_service(args.data_dir)
+        args.handler(service, args)
+    except (ValueError, OSError, csv.Error, EOFError) as error:
+        print(f"[오류] {error}", file=sys.stderr)
+        print("[힌트] 입력값과 저장 파일을 확인하세요.", file=sys.stderr)
+        return 1
 
     return 0
