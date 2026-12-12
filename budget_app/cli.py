@@ -68,12 +68,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     # 가져오기
     import_parser = subparsers.add_parser("import")
-    import_parser.add_argument("--from", dest="file_path", required=True)
+    import_parser.add_argument("--from", dest="file_path", type=Path, required=True)
     import_parser.set_defaults(handler=handle_import)
 
     # 내보내기
     export_parser = subparsers.add_parser("export")
-    export_parser.add_argument("--out", dest="file_path", required=True)
+    export_parser.add_argument("--out", dest="file_path", type=Path, required=True)
     export_parser.add_argument("--month")
     export_parser.add_argument("--from", dest="start_date")
     export_parser.add_argument("--to", dest="end_date")
